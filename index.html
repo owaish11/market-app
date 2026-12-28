@@ -190,6 +190,13 @@
   .total-card .t-lbl{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2);font-weight:700}
   .total-card .t-val{font-size:32px;font-weight:850;letter-spacing:-.05em;margin-top:3px;font-variant-numeric:tabular-nums;
     background:linear-gradient(180deg,#fff,#ffcf8e);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chips button{
+    appearance:none;border:1px solid var(--stroke);background:rgba(255,255,255,.05);color:var(--text);
+    font:inherit;font-size:12px;font-weight:700;letter-spacing:-.01em;padding:9px 13px;border-radius:999px;
+    cursor:pointer;font-variant-numeric:tabular-nums;transition:transform .15s,background .2s,border-color .2s;
+  }
+  .chips button:active{transform:scale(.95);background:rgba(255,179,71,.16);border-color:rgba(255,179,71,.4)}
   .empty{padding:26px 16px;text-align:center;color:var(--muted-2);font-size:12.5px;border:1px dashed var(--stroke);border-radius:16px}
   #install{
     position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:40;
@@ -271,6 +278,7 @@
       <label class="lbl" for="customQty" id="customLbl">Weight in grams</label>
       <input class="input" id="customQty" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 350">
       <p class="hint" id="customHint">Jo bhi weight chahiye — 350 g, 120 g, 1500 g.</p>
+      <div class="chips" id="customChips"></div>
     </div>
     <div class="card result">
       <div>
@@ -286,6 +294,13 @@
       <label class="lbl" for="money">Money in hand</label>
       <input class="input" id="money" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 50">
       <p class="hint">₹ ke hisaab se kitna maal milega.</p>
+      <div class="chips" id="revChips">
+        <button type="button" data-m="20">₹20</button>
+        <button type="button" data-m="50">₹50</button>
+        <button type="button" data-m="100">₹100</button>
+        <button type="button" data-m="200">₹200</button>
+        <button type="button" data-m="500">₹500</button>
+      </div>
     </div>
     <div class="card result">
       <div>
@@ -456,6 +471,7 @@
   var customPrice = document.getElementById("customPrice");
   var customCalc = document.getElementById("customCalc");
   var customShop = document.getElementById("customShop");
+  var customChips = document.getElementById("customChips");
 
   function paintCustom(){
     var u = UNITS[state.unit];
@@ -464,6 +480,23 @@
       : (u.id === "litre" ? "Jaise 700 ml doodh, 1.5 L tel."
       : (u.id === "dozen" ? "Rate ₹/dozen hai — 1 se 12 pieces ka hisaab."
       : "Rate ₹/piece hai — kitne pieces chahiye."));
+    var chipVals = (u.id === "kg" || u.id === "litre") ? [50,100,250,500,750,1000]
+      : (u.id === "dozen" ? [1,2,3,6,12] : [1,2,3,5,10]);
+    customChips.innerHTML = "";
+    chipVals.forEach(function(v){
+      var b = document.createElement("button");
+      b.type = "button";
+      var lab = (u.id === "kg" || u.id === "litre")
+        ? (v >= 1000 ? "1 " + (u.id === "kg" ? "kg" : "L") : v + " " + u.sub)
+        : v + (v === 1 ? " pc" : " pcs");
+      b.textContent = lab;
+      b.addEventListener("click", function(){
+        customQty.value = String(v);
+        state.custom = String(v);
+        paintCustom(); save();
+      });
+      customChips.appendChild(b);
+    });
     var q = num(customQty.value);
     if(!q){
       customPrice.textContent = "—";
@@ -499,7 +532,7 @@
       var amount = m / rate * 1000;           // g or ml
       revQty.textContent = trimNum(Math.round(amount)) + " " + u.sub;
       revCalc.textContent = trimNum(m) + " ÷ " + trimNum(rate) + " × 1000 = " + trimNum(Math.round(amount*100)/100) + " " + u.sub;
-      revNote.textContent = "= " + trimNum(Math.round(amount/10)/100) + " " + (u.id === "kg" ? "kg" : "L");
+      revNote.textContent = "= " + trimNum(Math.round(amount)/1000) + " " + (u.id === "kg" ? "kg" : "L");
     } else {
       var pieces = m / rate * u.per;
       revQty.textContent = trimNum(Math.round(pieces*100)/100) + " pcs";
@@ -662,6 +695,13 @@
   });
   moneyEl.addEventListener("input", function(){
     moneyEl.value = clean(moneyEl.value);
+    state.money = moneyEl.value;
+    paintReverse(); save();
+  });
+  document.getElementById("revChips").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-m]");
+    if(!b) return;
+    moneyEl.value = b.getAttribute("data-m");
     state.money = moneyEl.value;
     paintReverse(); save();
   });
