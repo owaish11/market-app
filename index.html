@@ -365,6 +365,16 @@
     if(u.id === "dozen") return trimNum(rate) + " ÷ 12 × " + trimNum(q) + " = " + p;
     return trimNum(rate) + " × " + trimNum(q / u.per) + " = " + p;
   }
+  function hintText(rate){
+    var base = "₹" + (rate ? trimNum(rate) : "0") + " " + UNIT_LABEL[state.unit];
+    if(!rate) return base;
+    var u = UNITS[state.unit];
+    if(u.id === "kg") return base + " · ₹" + trimNum(Math.round(rate*10)/100) + " / 100 g";
+    if(u.id === "litre") return base + " · ₹" + trimNum(Math.round(rate*10)/100) + " / 100 ml";
+    if(u.id === "dozen") return base + " · ₹" + trimNum(Math.round(rate/12*100)/100) + " / piece";
+    return base;
+  }
+
   function weightLabel(unitId, q){
     var u = UNITS[unitId];
     if(u.id === "kg") return q >= 1000 ? "1 kg" : q + " g";
@@ -436,7 +446,7 @@
         t.el.classList.add("bump");
       }
     });
-    rateHint.textContent = "₹" + (rate ? trimNum(rate) : "0") + " " + UNIT_LABEL[state.unit];
+    rateHint.textContent = hintText(rate);
   }
 
   /* ---------- custom ---------- */
@@ -489,7 +499,7 @@
       var amount = m / rate * 1000;           // g or ml
       revQty.textContent = trimNum(Math.round(amount)) + " " + u.sub;
       revCalc.textContent = trimNum(m) + " ÷ " + trimNum(rate) + " × 1000 = " + trimNum(Math.round(amount*100)/100) + " " + u.sub;
-      revNote.textContent = amount >= 1000 ? "= " + trimNum(Math.round(amount/10)/100) + " " + (u.id === "kg" ? "kg" : "L") : "";
+      revNote.textContent = "= " + trimNum(Math.round(amount/10)/100) + " " + (u.id === "kg" ? "kg" : "L");
     } else {
       var pieces = m / rate * u.per;
       revQty.textContent = trimNum(Math.round(pieces*100)/100) + " pcs";
